@@ -30,3 +30,15 @@ export function useSuspendProfile() {
     },
   });
 }
+
+export function useSetProfileAvatar() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (vars: { id: string; avatar_url: string }) =>
+      profilesRepository.setAvatar(vars.id, vars.avatar_url),
+    onSuccess: (_data, vars) => {
+      qc.invalidateQueries({ predicate: (q) => q.queryKey[0] === 'profiles' });
+      qc.invalidateQueries({ queryKey: queryKeys.profile(vars.id) });
+    },
+  });
+}

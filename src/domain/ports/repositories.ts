@@ -14,6 +14,8 @@ import type {
   ImportQuizInput,
   ImportQuizResult,
   ImportIntoQuizResult,
+  GenerateQuizQuestionsInput,
+  GenerateQuizQuestionsResult,
 } from '../entities/quiz';
 import type {
   Question,
@@ -88,6 +90,7 @@ export interface QuizzesRepository {
   remove(id: string): Promise<void>;
   importMany(input: ImportQuizInput): Promise<ImportQuizResult>;
   importIntoQuiz(quizId: string, file: File): Promise<ImportIntoQuizResult>;
+  generateQuestions(quizId: string, input?: GenerateQuizQuestionsInput): Promise<GenerateQuizQuestionsResult>;
 }
 
 export interface QuestionsRepository {
@@ -115,6 +118,7 @@ export interface ProfilesRepository {
   list(query?: ProfilesListQuery): Promise<ProfilesListResponse>;
   getById(id: string): Promise<ProfileWithAuth>;
   suspend(id: string, input: SuspendProfileInput): Promise<Profile>;
+  setAvatar(id: string, avatar_url: string): Promise<Profile>;
 }
 
 export interface NotificationsRepository {

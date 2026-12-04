@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import type {
   CreateQuizInput,
+  GenerateQuizQuestionsInput,
   ImportQuizInput,
   QuizListQuery,
   UpdateQuizInput,
@@ -58,6 +59,18 @@ export function useImportIntoQuiz() {
   return useMutation({
     mutationFn: (vars: { quizId: string; file: File }) =>
       quizzesRepository.importIntoQuiz(vars.quizId, vars.file),
+    onSuccess: (_data, vars) => {
+      invalidateQuizzes(qc);
+      qc.invalidateQueries({ queryKey: queryKeys.questions(vars.quizId) });
+    },
+  });
+}
+
+export function useGenerateQuizQuestions() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (vars: { quizId: string; input?: GenerateQuizQuestionsInput }) =>
+      quizzesRepository.generateQuestions(vars.quizId, vars.input),
     onSuccess: (_data, vars) => {
       invalidateQuizzes(qc);
       qc.invalidateQueries({ queryKey: queryKeys.questions(vars.quizId) });

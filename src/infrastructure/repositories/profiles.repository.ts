@@ -52,6 +52,10 @@ export class HttpProfilesRepository implements ProfilesRepository {
     const res = await apiClient.patch<RawSuspendResp>(Endpoints.profiles.suspend(id), input);
     return res.item;
   }
+  async setAvatar(id: string, avatar_url: string): Promise<Profile> {
+    const res = await apiClient.patch<{ ok: boolean; item: Profile }>(Endpoints.profiles.avatar(id), { avatar_url });
+    return res.item;
+  }
 }
 
 export const profilesRepository: ProfilesRepository = new HttpProfilesRepository();

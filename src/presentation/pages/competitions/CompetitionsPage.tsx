@@ -129,7 +129,7 @@ export default function CompetitionsPage() {
       header: 'Quiz',
       cell: (c) => (
         <span className="text-sm">
-          {c.quiz_id ? quizLabelById.get(c.quiz_id) ?? 'Quiz lié' : '—'}
+          {c.quiz_id ? quizLabelById.get(c.quiz_id) ?? 'Quiz lié' : 'Non renseigné'}
         </span>
       ),
     },
@@ -139,7 +139,7 @@ export default function CompetitionsPage() {
       width: '140px',
       cell: (c) => (
         <span className="text-sm">
-          {c.category_id ? categoryNameById.get(c.category_id) ?? '—' : '—'}
+          {c.category_id ? categoryNameById.get(c.category_id) ?? 'Non renseigné' : 'Non renseigné'}
         </span>
       ),
     },
@@ -219,14 +219,14 @@ export default function CompetitionsPage() {
         title="Tournois"
         description="Gérez les tournois visibles dans l'écran mobile « Tournoi »."
         actions={
-          <Button variant="gradient" leftIcon={<Plus className="h-4 w-4" />} onClick={onCreate}>
+          <Button variant="gradient" className="w-full sm:w-auto" leftIcon={<Plus className="h-4 w-4" />} onClick={onCreate}>
             Nouveau tournoi
           </Button>
         }
       />
 
       <div className="flex flex-wrap items-end gap-3">
-        <div className="w-full max-w-xs">
+        <div className="w-full sm:max-w-xs">
           <Select
             label="Filtrer par statut"
             value={statusFilter}
@@ -259,6 +259,57 @@ export default function CompetitionsPage() {
             Créer un tournoi
           </Button>
         }
+        mobileCard={(c) => (
+          <div className="space-y-3">
+            <div className="flex items-start gap-3">
+              <span className="quizz-gradient inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-white">
+                <Trophy className="h-4 w-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="font-bold">{c.title}</p>
+                <p className="text-xs text-muted">{truncate(c.description, 90)}</p>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              <Badge tone={COMPETITION_STATUS_TONES[String(c.status) as CompetitionStatus] ?? 'neutral'}>
+                {statusLabel(String(c.status))}
+              </Badge>
+              <Badge>{c.max_participants ?? 32} places</Badge>
+            </div>
+            <p className="text-xs text-muted">
+              {formatDate(c.starts_at, false)} → {formatDate(c.ends_at, false)}
+            </p>
+            <div className="flex flex-wrap items-center justify-end gap-1 border-t border-border pt-2">
+              {c.status === 'draft' ? (
+                <Button variant="ghost" size="icon" aria-label="Publier" onClick={() => changeStatus(c, 'scheduled', 'Inscriptions ouvertes')}>
+                  <CalendarCheck className="h-4 w-4" />
+                </Button>
+              ) : null}
+              {c.status === 'scheduled' ? (
+                <Button variant="ghost" size="icon" aria-label="Démarrer" onClick={() => changeStatus(c, 'live', 'Tournoi démarré')}>
+                  <Play className="h-4 w-4" />
+                </Button>
+              ) : null}
+              {c.status === 'live' ? (
+                <Button variant="ghost" size="icon" aria-label="Clôturer" onClick={() => changeStatus(c, 'completed', 'Tournoi clôturé')}>
+                  <Flag className="h-4 w-4" />
+                </Button>
+              ) : null}
+              <Button variant="ghost" size="icon" aria-label="Modifier" onClick={() => onEdit(c)}>
+                <Pencil className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Supprimer"
+                className="text-danger hover:bg-danger/10"
+                onClick={() => setToDelete(c)}
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+        )}
       />
 
       <Pagination

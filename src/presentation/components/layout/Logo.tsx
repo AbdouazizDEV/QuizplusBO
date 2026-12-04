@@ -1,5 +1,7 @@
 import { cn } from '@shared/lib/cn';
 
+const LOGO_SRC = '/assets/icons/logo.png';
+
 interface LogoProps {
   size?: number;
   withText?: boolean;
@@ -9,15 +11,18 @@ interface LogoProps {
 export function Logo({ size = 36, withText = true, className }: LogoProps) {
   return (
     <div className={cn('inline-flex items-center gap-2.5', className)}>
-      <span
-        className="quizz-gradient inline-flex items-center justify-center rounded-xl text-white font-black shadow-glow"
-        style={{ width: size, height: size, fontSize: size * 0.45 }}
-      >
-        Q+
-      </span>
+      <img
+        src={LOGO_SRC}
+        alt="Quizz+"
+        width={size}
+        height={size}
+        className="shrink-0 object-contain"
+        style={{ width: size, height: size }}
+        draggable={false}
+      />
       {withText ? (
-        <span className="flex flex-col leading-none">
-          <span className="text-base font-black text-foreground tracking-tight">Quizz+</span>
+        <span className="flex min-w-0 flex-col leading-none">
+          <span className="text-base font-black tracking-tight text-foreground">Quizz+</span>
           <span className="text-2xs font-bold uppercase tracking-[0.18em] text-muted">
             Backoffice
           </span>

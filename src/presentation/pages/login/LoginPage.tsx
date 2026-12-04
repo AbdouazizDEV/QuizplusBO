@@ -38,11 +38,13 @@ export default function LoginPage() {
     defaultValues: { email: '', password: '' },
   });
 
-  useEffect(() => {
-    if (authed) navigate('/', { replace: true });
-  }, [authed, navigate]);
+  const from = (location.state as { from?: string } | null)?.from || '/';
 
-  if (authed) return <Navigate to="/" replace />;
+  useEffect(() => {
+    if (authed) navigate(from, { replace: true });
+  }, [authed, from, navigate]);
+
+  if (authed) return <Navigate to={from} replace />;
 
   const onSubmit = async (values: LoginValues) => {
     setPending(true);

@@ -88,7 +88,7 @@ export default function WeeklyChallengesPage() {
             >
               {c.title}
             </Link>
-            <p className="text-2xs text-muted">{c.description ?? '—'}</p>
+            <p className="text-2xs text-muted">{c.description ?? ''}</p>
           </div>
         ),
       },
@@ -180,14 +180,14 @@ export default function WeeklyChallengesPage() {
         title="Challenges hebdo"
         description="Challenges hebdomadaires visibles dans l'écran mobile « Challenge »."
         actions={
-          <Button variant="gradient" leftIcon={<Plus className="h-4 w-4" />} onClick={onCreate}>
+          <Button variant="gradient" className="w-full sm:w-auto" leftIcon={<Plus className="h-4 w-4" />} onClick={onCreate}>
             Nouveau challenge
           </Button>
         }
       />
 
       <div className="flex flex-wrap items-end gap-3">
-        <div className="w-full max-w-xs">
+        <div className="w-full sm:max-w-xs">
           <Select
             label="Filtrer par statut"
             value={statusFilter}
@@ -220,6 +220,55 @@ export default function WeeklyChallengesPage() {
             Créer un challenge
           </Button>
         }
+        mobileCard={(c) => (
+          <div className="space-y-3">
+            <div>
+              <Link to={`/weekly-challenges/${c.id}`} className="font-bold text-brand-600 dark:text-brand-300">
+                {c.title}
+              </Link>
+              <p className="mt-1 text-xs text-muted">{c.description ?? ''}</p>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              <Badge tone={WEEKLY_CHALLENGE_STATUS_TONES[String(c.status) as WeeklyChallengeStatus] ?? 'neutral'}>
+                {statusLabel(String(c.status))}
+              </Badge>
+              <QuizCountCell id={c.id} />
+            </div>
+            <p className="text-xs text-muted">
+              {formatDate(c.starts_at, false)} → {formatDate(c.ends_at, false)}
+            </p>
+            <div className="flex flex-wrap items-center justify-end gap-1 border-t border-border pt-2">
+              <Link
+                to={`/weekly-challenges/${c.id}`}
+                className="inline-flex h-8 items-center rounded-lg px-3 text-xs font-semibold text-foreground hover:bg-surfaceMuted"
+              >
+                Planning
+              </Link>
+              {c.status === 'draft' ? (
+                <Button variant="ghost" size="icon" aria-label="Publier" onClick={() => changeStatus(c, 'actif', 'Challenge publié')}>
+                  <Rocket className="h-4 w-4" />
+                </Button>
+              ) : null}
+              {c.status === 'actif' ? (
+                <Button variant="ghost" size="icon" aria-label="Clôturer" onClick={() => changeStatus(c, 'termine', 'Challenge clôturé')}>
+                  <Flag className="h-4 w-4" />
+                </Button>
+              ) : null}
+              <Button variant="ghost" size="icon" aria-label="Modifier" onClick={() => onEdit(c)}>
+                <Pencil className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Supprimer"
+                className="text-danger hover:bg-danger/10"
+                onClick={() => setToDelete(c)}
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+        )}
       />
 
       <Pagination
@@ -242,7 +291,7 @@ export default function WeeklyChallengesPage() {
               setOpenForm(false);
             } else {
               const created = await createM.mutateAsync(values);
-              toast.success('Challenge créé — planifiez les quiz');
+              toast.success('Challenge créé. Planifiez les quiz');
               setOpenForm(false);
               navigate(`/weekly-challenges/${created.id}`);
             }

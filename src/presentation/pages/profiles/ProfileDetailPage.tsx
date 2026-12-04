@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Ban, ShieldCheck, Bell, Mail, Clock, Shield } from 'lucide-react';
 import { toast } from 'sonner';
-import { useProfileQuery, useSuspendProfile } from '@application/profiles/use-profiles';
+import { useProfileQuery, useSetProfileAvatar, useSuspendProfile } from '@application/profiles/use-profiles';
 import { PageHeader } from '@presentation/components/data/PageHeader';
 import { Card, CardBody, CardHeader } from '@presentation/components/ui/Card';
 import { Button } from '@presentation/components/ui/Button';
 import { Badge } from '@presentation/components/ui/Badge';
+import { Input } from '@presentation/components/ui/Input';
 import { Skeleton } from '@presentation/components/ui/Skeleton';
 import { ErrorState } from '@presentation/components/feedback/ErrorState';
 import { SuspendProfileModal } from './SuspendProfileModal';
@@ -19,7 +20,9 @@ export default function ProfileDetailPage() {
   const navigate = useNavigate();
   const detail = useProfileQuery(profileId);
   const suspendM = useSuspendProfile();
+  const avatarM = useSetProfileAvatar();
   const [openSuspend, setOpenSuspend] = useState(false);
+  const [avatarUrl, setAvatarUrl] = useState('');
 
   if (detail.isLoading) {
     return (
@@ -78,8 +81,8 @@ export default function ProfileDetailPage() {
           <CardBody className="grid gap-4 sm:grid-cols-2">
             <Field label="Username" value={profile.username} />
             <Field label="Nom complet" value={profile.full_name} />
-            <Field label="Niveau" value={profile.level != null ? `Niveau ${profile.level}` : '—'} />
-            <Field label="XP total" value={profile.total_xp != null ? String(profile.total_xp) : '—'} />
+            <Field label="Niveau" value={profile.level != null ? `Niveau ${profile.level}` : 'Non renseigné'} />
+            <Field label="XP total" value={profile.total_xp != null ? String(profile.total_xp) : 'Non renseigné'} />
             <Field label="Inscrit le" value={formatDate(profile.created_at)} />
             <div>
               <p className="text-2xs font-bold uppercase tracking-widest text-muted">Statut</p>
@@ -101,7 +104,7 @@ export default function ProfileDetailPage() {
               <Mail className="mt-0.5 h-4 w-4 text-muted" />
               <div>
                 <p className="text-2xs font-bold uppercase tracking-widest text-muted">Email</p>
-                <p className="text-sm font-bold text-foreground break-all">{auth?.email ?? '—'}</p>
+                <p className="text-sm font-bold text-foreground break-all">{auth?.email ?? 'Non renseigné'}</p>
               </div>
             </div>
             <div className="flex items-start gap-3">
@@ -135,6 +138,41 @@ export default function ProfileDetailPage() {
         </Card>
       )}
 
+      <Card>
+        <CardHeader title="Photo de profil (com’)" description="Collez une URL https après upload Média si besoin." />
+        <CardBody className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
+          {profile.avatar_url ? (
+            <div className="flex items-center gap-3 sm:col-span-2">
+              <img src={profile.avatar_url} alt="" className="h-14 w-14 rounded-full object-cover" />
+              <p className="text-sm break-all text-muted">{profile.avatar_url}</p>
+            </div>
+          ) : null}
+          <Input
+            label="URL avatar https"
+            value={avatarUrl}
+            onChange={(event) => setAvatarUrl(event.target.value)}
+            placeholder="https://…"
+          />
+          <Button
+            disabled={!avatarUrl.trim().startsWith('https://') || avatarM.isPending}
+            loading={avatarM.isPending}
+            onClick={() => {
+              void (async () => {
+                try {
+                  await avatarM.mutateAsync({ id: profile.id, avatar_url: avatarUrl.trim() });
+                  toast.success('Photo de profil mise à jour.');
+                  setAvatarUrl('');
+                } catch (err) {
+                  toastApiError(err);
+                }
+              })();
+            }}
+          >
+            Enregistrer
+          </Button>
+        </CardBody>
+      </Card>
+
       <SuspendProfileModal
         open={openSuspend}
         profile={profile}
@@ -158,7 +196,7 @@ function Field({ label, value }: { label: string; value?: string | null }) {
   return (
     <div>
       <p className="text-2xs font-bold uppercase tracking-widest text-muted">{label}</p>
-      <p className="mt-1 text-sm font-bold text-foreground break-all">{value ?? '—'}</p>
+      <p className="mt-1 text-sm font-bold text-foreground break-all">{value ?? 'Non renseigné'}</p>
     </div>
   );
 }

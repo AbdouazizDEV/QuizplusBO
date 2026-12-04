@@ -1,5 +1,7 @@
 import type {
   CreateQuizInput,
+  GenerateQuizQuestionsInput,
+  GenerateQuizQuestionsResult,
   ImportIntoQuizResult,
   ImportQuizInput,
   ImportQuizResult,
@@ -71,6 +73,25 @@ export class HttpQuizzesRepository implements QuizzesRepository {
       imported_questions: number;
     }>(Endpoints.quizzes.importIntoQuiz(quizId), fd);
     return { quiz_id: res.quiz_id, imported_questions: res.imported_questions };
+  }
+
+  async generateQuestions(
+    quizId: string,
+    input?: GenerateQuizQuestionsInput,
+  ): Promise<GenerateQuizQuestionsResult> {
+    const res = await apiClient.post<{
+      ok: boolean;
+      quiz_id: string;
+      generated_questions: number;
+      total_questions: number;
+      provider?: string;
+    }>(Endpoints.quizzes.generate(quizId), input ?? {});
+    return {
+      quiz_id: res.quiz_id,
+      generated_questions: res.generated_questions,
+      total_questions: res.total_questions,
+      provider: res.provider,
+    };
   }
 }
 

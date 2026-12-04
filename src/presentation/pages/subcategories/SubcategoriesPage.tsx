@@ -56,7 +56,7 @@ export default function SubcategoriesPage() {
     {
       key: 'desc',
       header: 'Description',
-      cell: (s) => <span className="text-muted">{s.description ?? '—'}</span>,
+      cell: (s) => <span className="text-muted">{s.description ?? ''}</span>,
     },
     {
       key: 'actions',

@@ -15,10 +15,13 @@ import { Input } from '@presentation/components/ui/Input';
 import { Textarea } from '@presentation/components/ui/Textarea';
 import { Button } from '@presentation/components/ui/Button';
 import { cn } from '@shared/lib/cn';
+import { ProfilePickerField } from '@presentation/components/pickers/ProfilePickerField';
+import { formatProfileLabel } from '@shared/lib/profile-label';
+import type { Profile } from '@domain/entities/profile';
 import { toastApiError } from '@shared/lib/api-error-toast';
 
 const sendSchema = z.object({
-  user_id: z.string().uuid('UUID invalide'),
+  user_id: z.string().min(1, 'Choisissez un joueur'),
   type: z.string().trim().min(1, 'Type requis'),
   title: z.string().trim().min(1, 'Titre requis').max(120),
   body: z.string().trim().min(1, 'Message requis').max(500),
@@ -55,6 +58,7 @@ export default function NotificationsPage() {
   const [params] = useSearchParams();
   const presetUser = params.get('user_id') ?? '';
   const [tab, setTab] = useState<'send' | 'broadcast'>(presetUser ? 'send' : 'broadcast');
+  const [recipientLabel, setRecipientLabel] = useState<string | null>(presetUser ? 'Joueur sélectionné' : null);
   const sendM = useSendNotification();
   const broadM = useBroadcastNotification();
 
@@ -82,6 +86,7 @@ export default function NotificationsPage() {
         data,
       });
       toast.success('Notification envoyée');
+      setRecipientLabel(null);
       sendForm.reset({ user_id: '', type: TYPE_DEFAULT, title: '', body: '', data_json: '' });
     } catch (err) {
       toastApiError(err);
@@ -124,17 +129,23 @@ export default function NotificationsPage() {
       {tab === 'send' ? (
         <Card>
           <CardHeader
-            title="Envoyer à un utilisateur"
-            description="Saisissez l'UUID du profil destinataire."
+            title="Envoyer à un joueur"
+            description="Le destinataire se choisit dans la liste des profils."
           />
           <CardBody>
             <form onSubmit={onSend} className="grid gap-4 sm:grid-cols-2">
-              <Input
-                {...sendForm.register('user_id')}
-                label="UUID utilisateur"
-                placeholder="uuid…"
-                error={sendForm.formState.errors.user_id?.message}
-              />
+              <div className="sm:col-span-2">
+                <ProfilePickerField
+                  label="Destinataire"
+                  value={sendForm.watch('user_id')}
+                  displayLabel={recipientLabel}
+                  error={sendForm.formState.errors.user_id?.message}
+                  onChange={(id, profile) => {
+                    sendForm.setValue('user_id', id ?? '', { shouldValidate: true });
+                    setRecipientLabel(profile ? formatProfileLabel(profile as Profile) : null);
+                  }}
+                />
+              </div>
               <Input
                 {...sendForm.register('type')}
                 label="Type"

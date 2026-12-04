@@ -10,8 +10,8 @@ interface AuthState {
 }
 
 export const useAuthStore = create<AuthState>((set) => ({
-  authed: false,
-  email: null,
+  authed: authStorage.isAuthed(),
+  email: authStorage.getEmail(),
   init: () => {
     set({ authed: authStorage.isAuthed(), email: authStorage.getEmail() });
   },

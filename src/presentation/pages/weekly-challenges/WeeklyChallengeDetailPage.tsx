@@ -150,7 +150,7 @@ export default function WeeklyChallengeDetailPage() {
           </p>
           <p className="text-sm">
             <span className="font-semibold text-muted">Récompense : </span>
-            {item.reward_text ?? '—'}
+            {item.reward_text ?? 'Non renseigné'}
           </p>
         </CardBody>
       </Card>

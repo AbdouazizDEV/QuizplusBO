@@ -99,8 +99,8 @@ export default function ChallengesPage() {
       width: '120px',
       cell: (c) => (
         <span className="tabular-nums text-sm">
-          {c.challenger_score ?? '—'} <span className="text-muted">·</span>{' '}
-          {c.challenged_score ?? '—'}
+          {c.challenger_score ?? 'Non renseigné'} <span className="text-muted">·</span>{' '}
+          {c.challenged_score ?? 'Non renseigné'}
         </span>
       ),
     },
@@ -110,7 +110,7 @@ export default function ChallengesPage() {
       width: '180px',
       cell: (c) => (
         <span className="text-sm text-muted">
-          {c.winner_id ? profileLabelById.get(c.winner_id) ?? '—' : '—'}
+          {c.winner_id ? profileLabelById.get(c.winner_id) ?? 'Non renseigné' : 'Non renseigné'}
         </span>
       ),
     },
@@ -151,7 +151,7 @@ export default function ChallengesPage() {
         title="Duels 1v1"
         description="Gérez les défis lancés entre deux joueurs sur un quiz."
         actions={
-          <Button variant="gradient" leftIcon={<Plus className="h-4 w-4" />} onClick={onCreate}>
+          <Button variant="gradient" className="w-full sm:w-auto" leftIcon={<Plus className="h-4 w-4" />} onClick={onCreate}>
             Nouveau duel
           </Button>
         }
@@ -166,6 +166,40 @@ export default function ChallengesPage() {
         onRetry={() => list.refetch()}
         emptyTitle="Aucun duel"
         emptyDescription="Créez un duel de test ou attendez les premiers défis entre joueurs."
+        mobileCard={(c) => (
+          <div className="space-y-3">
+            <div>
+              <p className="font-bold">
+                {profileLabelById.get(c.challenger_id) ?? 'Joueur'} vs{' '}
+                {profileLabelById.get(c.challenged_id) ?? 'Joueur'}
+              </p>
+              <p className="mt-1 text-sm text-muted">{quizLabelById.get(c.quiz_id) ?? 'Quiz'}</p>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              <Badge tone={CHALLENGE_STATUS_TONES[String(c.status) as ChallengeStatus] ?? 'neutral'}>
+                {CHALLENGE_STATUS_LABELS[String(c.status) as ChallengeStatus] ?? String(c.status)}
+              </Badge>
+              <Badge>
+                {c.challenger_score ?? '—'} · {c.challenged_score ?? '—'}
+              </Badge>
+            </div>
+            <p className="text-xs text-muted">Expire : {formatDate(c.expires_at)}</p>
+            <div className="flex items-center justify-end gap-1.5 border-t border-border pt-2">
+              <Button variant="ghost" size="icon" aria-label="Modifier" onClick={() => onEdit(c)}>
+                <Pencil className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Supprimer"
+                className="text-danger hover:bg-danger/10"
+                onClick={() => setToDelete(c)}
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+        )}
       />
 
       <Pagination

@@ -85,7 +85,7 @@ export default function MediaPage() {
       />
 
       <Card>
-        <CardHeader title="Charger une image" description="PNG, JPG, WEBP — 5 Mo max." />
+        <CardHeader title="Charger une image" description="PNG, JPG, WEBP, 5 Mo max." />
         <CardBody className="grid gap-6 lg:grid-cols-2">
           <div
             onClick={() => inputRef.current?.click()}
@@ -108,7 +108,7 @@ export default function MediaPage() {
                   <Upload className="h-5 w-5" />
                 </span>
                 <p className="text-sm font-bold">Glissez-déposez ou cliquez</p>
-                <p className="text-xs text-muted">PNG, JPG, WEBP — 5 Mo max</p>
+                <p className="text-xs text-muted">PNG, JPG, WEBP, 5 Mo max</p>
               </>
             )}
             <input

@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Pencil,
@@ -14,6 +14,7 @@ import {
 import { toast } from 'sonner';
 import {
   useDeleteQuiz,
+  useGenerateQuizQuestions,
   useImportIntoQuiz,
   useQuizzesQuery,
   useUpdateQuiz,
@@ -39,12 +40,15 @@ import { EmptyState } from '@presentation/components/feedback/EmptyState';
 import { ErrorState } from '@presentation/components/feedback/ErrorState';
 import { QuizFormModal } from './QuizFormModal';
 import { QuestionFormModal } from './QuestionFormModal';
+import { GenerateQuestionsModal } from './GenerateQuestionsModal';
 import { toastApiError } from '@shared/lib/api-error-toast';
 import { validateQuizImportFile } from '@shared/lib/quiz-import-file';
+import { getQuizThumbnailUrl, hasCustomQuizThumbnail } from '@shared/lib/quiz-thumbnail';
 
 export default function QuizDetailPage() {
   const { quizId = '' } = useParams<{ quizId: string }>();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const fileRef = useRef<HTMLInputElement>(null);
 
   const cats = useCategoriesQuery();
@@ -56,6 +60,7 @@ export default function QuizDetailPage() {
   const updateQuiz = useUpdateQuiz();
   const deleteQuiz = useDeleteQuiz();
   const importInto = useImportIntoQuiz();
+  const generateQ = useGenerateQuizQuestions();
 
   const questions = useQuestionsQuery(quizId);
   const createQ = useCreateQuestion();
@@ -64,10 +69,28 @@ export default function QuizDetailPage() {
 
   const [openEdit, setOpenEdit] = useState(false);
   const [confirmDel, setConfirmDel] = useState(false);
+  const [openGenerate, setOpenGenerate] = useState(false);
 
   const [openQ, setOpenQ] = useState(false);
   const [editingQ, setEditingQ] = useState<Question | null>(null);
   const [delQ, setDelQ] = useState<Question | null>(null);
+
+  useEffect(() => {
+    if (searchParams.get('generate') === '1') {
+      setOpenGenerate(true);
+      const next = new URLSearchParams(searchParams);
+      next.delete('generate');
+      setSearchParams(next, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
+
+  const remainingSlots = useMemo(() => {
+    if (!quiz?.difficulty_level) return null;
+    const level = (lvls.data ?? []).find((row) => row.code === quiz.difficulty_level);
+    if (!level?.max_questions_per_quiz) return null;
+    const current = questions.data?.length ?? quiz.total_questions ?? 0;
+    return Math.max(0, level.max_questions_per_quiz - current);
+  }, [quiz, lvls.data, questions.data]);
 
   const onCreateQ = () => {
     setEditingQ(null);
@@ -134,8 +157,13 @@ export default function QuizDetailPage() {
     );
   }
 
+  const questionCount = questions.data?.length ?? quiz.total_questions ?? 0;
+  const quizCategory = cats.data?.find((c) => c.id === quiz.category_id) ?? null;
+  const thumbSrc = getQuizThumbnailUrl(quiz.thumbnail_url, quizCategory);
+  const customThumb = hasCustomQuizThumbnail(quiz.thumbnail_url);
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 sm:space-y-6">
       <PageHeader
         breadcrumb={
           <Link to="/quizzes" className="hover:text-foreground">
@@ -148,19 +176,25 @@ export default function QuizDetailPage() {
           <>
             <Button
               variant="secondary"
+              className="flex-1 sm:flex-none"
               leftIcon={quiz.is_published ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               onClick={() => onTogglePublish(quiz)}
               loading={updateQuiz.isPending}
             >
               {quiz.is_published ? 'Dépublier' : 'Publier'}
             </Button>
-            <Button variant="secondary" leftIcon={<Pencil className="h-4 w-4" />} onClick={() => setOpenEdit(true)}>
+            <Button
+              variant="secondary"
+              className="flex-1 sm:flex-none"
+              leftIcon={<Pencil className="h-4 w-4" />}
+              onClick={() => setOpenEdit(true)}
+            >
               Modifier
             </Button>
             <Button
               variant="secondary"
+              className="flex-1 sm:flex-none text-danger hover:bg-danger/10"
               leftIcon={<Trash2 className="h-4 w-4" />}
-              className="text-danger hover:bg-danger/10"
               onClick={() => setConfirmDel(true)}
             >
               Supprimer
@@ -170,36 +204,60 @@ export default function QuizDetailPage() {
       />
 
       <Card>
-        <CardBody className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Stat label="Difficulté" value={<Badge tone="brand">{quiz.difficulty_level ?? '—'}</Badge>} />
-          <Stat label="Questions" value={<span className="text-xl font-black">{quiz.total_questions ?? questions.data?.length ?? 0}</span>} />
-          <Stat
-            label="Catégorie"
-            value={
-              <Badge tone="accent">
-                {cats.data?.find((c) => c.id === quiz.category_id)?.name ?? '—'}
-              </Badge>
-            }
-          />
-          <Stat
-            label="Sous-catégorie"
-            value={
-              <Badge tone="info">
-                {subs.data?.find((s) => s.id === quiz.subcategory_id)?.name ?? '—'}
-              </Badge>
-            }
-          />
+        <CardBody className="grid gap-4 sm:grid-cols-[auto_1fr]">
+          <button
+            type="button"
+            className="group relative mx-auto w-full max-w-[220px] overflow-hidden rounded-2xl ring-1 ring-inset ring-border shadow-soft transition hover:ring-brand/40 sm:mx-0 sm:w-44"
+            aria-label="Modifier l’image du quiz"
+            title={customThumb ? 'Image du quiz — cliquer pour modifier' : 'Image catégorie — cliquer pour modifier'}
+            onClick={() => setOpenEdit(true)}
+          >
+            <img src={thumbSrc} alt="" className="aspect-[4/3] w-full object-cover transition group-hover:scale-[1.02]" />
+            <span className="absolute inset-x-0 bottom-0 bg-black/55 px-2 py-1 text-center text-[11px] font-semibold text-white">
+              {customThumb ? 'Modifier l’image' : 'Défaut catégorie · modifier'}
+            </span>
+          </button>
+          <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
+            <Stat label="Difficulté" value={<Badge tone="brand">{quiz.difficulty_level ?? 'Non renseigné'}</Badge>} />
+            <Stat label="Questions" value={<span className="text-xl font-black">{questionCount}</span>} />
+            <Stat
+              label="Catégorie"
+              value={
+                <Badge tone="accent">
+                  {quizCategory?.name ?? 'Non renseigné'}
+                </Badge>
+              }
+            />
+            <Stat
+              label="Sous-catégorie"
+              value={
+                <Badge tone="info">
+                  {subs.data?.find((s) => s.id === quiz.subcategory_id)?.name ?? 'Non renseigné'}
+                </Badge>
+              }
+            />
+          </div>
         </CardBody>
       </Card>
 
       <Card>
         <CardHeader
           title="Questions"
-          description="Modifiez et complétez les questions de ce quiz (import XLSX/CSV ou saisie manuelle)."
+          description="Ajoute via OpenAI, import fichier, ou saisie manuelle. Relis toujours avant publication."
           actions={
-            <>
+            <div className="flex w-full flex-wrap gap-2 sm:w-auto sm:justify-end">
+              <Button
+                variant="gradient"
+                className="flex-1 sm:flex-none"
+                leftIcon={<Sparkles className="h-4 w-4" />}
+                onClick={() => setOpenGenerate(true)}
+                disabled={remainingSlots === 0}
+              >
+                Générer IA
+              </Button>
               <Button
                 variant="secondary"
+                className="flex-1 sm:flex-none"
                 leftIcon={<Upload className="h-4 w-4" />}
                 onClick={() => fileRef.current?.click()}
                 loading={importInto.isPending}
@@ -217,10 +275,15 @@ export default function QuizDetailPage() {
                   e.currentTarget.value = '';
                 }}
               />
-              <Button variant="gradient" leftIcon={<Plus className="h-4 w-4" />} onClick={onCreateQ}>
-                Nouvelle question
+              <Button
+                variant="primary"
+                className="flex-1 sm:flex-none"
+                leftIcon={<Plus className="h-4 w-4" />}
+                onClick={onCreateQ}
+              >
+                Manuelle
               </Button>
-            </>
+            </div>
           }
         />
         <CardBody className="space-y-3">
@@ -232,22 +295,27 @@ export default function QuizDetailPage() {
             </div>
           ) : questions.error ? (
             <ErrorState error={questions.error} onRetry={() => questions.refetch()} />
-          ) : (questions.data?.length ?? 0) === 0 ? (
+          ) : questionCount === 0 ? (
             <EmptyState
               icon={<Sparkles className="h-5 w-5" />}
               title="Aucune question"
-              description="Ajoutez la première question manuellement ou importez un fichier."
+              description="Génère automatiquement avec OpenAI, ou ajoute la première question manuellement."
               action={
-                <Button variant="primary" leftIcon={<Plus className="h-4 w-4" />} onClick={onCreateQ}>
-                  Créer une question
-                </Button>
+                <div className="flex flex-wrap justify-center gap-2">
+                  <Button variant="gradient" leftIcon={<Sparkles className="h-4 w-4" />} onClick={() => setOpenGenerate(true)}>
+                    Générer avec l’IA
+                  </Button>
+                  <Button variant="secondary" leftIcon={<Plus className="h-4 w-4" />} onClick={onCreateQ}>
+                    Créer manuellement
+                  </Button>
+                </div>
               }
             />
           ) : (
             questions.data!.map((q, idx) => (
               <article
                 key={q.id}
-                className="rounded-2xl border border-border bg-surface p-4 transition-shadow hover:shadow-soft"
+                className="rounded-2xl border border-border bg-surface p-3 sm:p-4 transition-shadow hover:shadow-soft"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 flex items-start gap-3">
@@ -270,7 +338,7 @@ export default function QuizDetailPage() {
                             >
                               <span className="font-black">{opt.id}</span>
                               <span className="truncate">{opt.label}</span>
-                              {isCorrect && <CheckCircle2 className="ml-auto h-3.5 w-3.5" />}
+                              {isCorrect && <CheckCircle2 className="ml-auto h-3.5 w-3.5 shrink-0" />}
                             </li>
                           );
                         })}
@@ -326,6 +394,26 @@ export default function QuizDetailPage() {
             await updateQuiz.mutateAsync({ id: quiz.id, input: values });
             toast.success('Quiz mis à jour');
             setOpenEdit(false);
+          } catch (err) {
+            toastApiError(err);
+          }
+        }}
+      />
+
+      <GenerateQuestionsModal
+        open={openGenerate}
+        quizTitle={quiz.title}
+        defaultCount={Math.min(5, remainingSlots ?? 5)}
+        maxCount={remainingSlots}
+        submitting={generateQ.isPending}
+        onClose={() => setOpenGenerate(false)}
+        onConfirm={async (count) => {
+          try {
+            const res = await generateQ.mutateAsync({ quizId: quiz.id, input: { count } });
+            toast.success('Questions générées', {
+              description: `${res.generated_questions} question(s) ajoutée(s) via OpenAI.`,
+            });
+            setOpenGenerate(false);
           } catch (err) {
             toastApiError(err);
           }
@@ -397,7 +485,7 @@ export default function QuizDetailPage() {
 
 function Stat({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div>
+    <div className="min-w-0">
       <p className="text-2xs font-bold uppercase tracking-widest text-muted">{label}</p>
       <div className="mt-1.5">{value}</div>
     </div>

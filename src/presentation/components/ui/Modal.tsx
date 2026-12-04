@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { cn } from '@shared/lib/cn';
 
@@ -14,10 +15,10 @@ interface ModalProps {
 }
 
 const SIZES = {
-  sm: 'max-w-sm',
-  md: 'max-w-md',
-  lg: 'max-w-lg',
-  xl: 'max-w-2xl',
+  sm: 'sm:max-w-sm',
+  md: 'sm:max-w-md',
+  lg: 'sm:max-w-lg',
+  xl: 'sm:max-w-2xl',
 };
 
 export function Modal({
@@ -44,46 +45,67 @@ export function Modal({
     };
   }, [open, onClose]);
 
-  if (!open) return null;
+  if (!open || typeof document === 'undefined') return null;
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 z-[100] flex items-end justify-center sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
+      aria-labelledby={title ? 'modal-title' : undefined}
     >
       <div
-        className="absolute inset-0 bg-black/50 backdrop-blur-sm animate-fade-in"
+        className="absolute inset-0 bg-black/55 backdrop-blur-[2px]"
         onClick={() => closeOnBackdrop && onClose()}
         aria-hidden
       />
+
       <div
         className={cn(
-          'relative w-full rounded-2xl border border-border bg-surface shadow-card animate-fade-in',
+          'relative z-10 flex w-full flex-col overflow-hidden bg-surface shadow-card',
+          'max-h-[92dvh] rounded-t-[22px] border border-border border-b-0',
+          'sm:max-h-[min(88dvh,900px)] sm:rounded-[18px] sm:border-b',
           SIZES[size],
         )}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-border px-6 py-4">
-          <div className="min-w-0">
-            {title && <h2 className="text-lg font-bold text-foreground">{title}</h2>}
-            {description && <p className="mt-0.5 text-sm text-muted">{description}</p>}
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg p-1.5 text-muted hover:bg-surfaceMuted hover:text-foreground"
-            aria-label="Fermer"
-          >
-            <X className="h-4 w-4" />
-          </button>
+        <div className="flex justify-center pt-2 sm:hidden" aria-hidden>
+          <span className="h-1 w-10 rounded-full bg-border" />
         </div>
-        <div className="px-6 py-5 max-h-[70vh] overflow-y-auto scrollbar-thin">{children}</div>
-        {footer && (
-          <div className="flex items-center justify-end gap-2 border-t border-border px-6 py-4">
-            {footer}
+
+        <div className="shrink-0 border-b border-border px-4 pb-3 pt-1 sm:px-6 sm:py-4">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              {title ? (
+                <h2 id="modal-title" className="text-base font-bold text-foreground sm:text-lg">
+                  {title}
+                </h2>
+              ) : null}
+              {description ? <p className="mt-1 text-sm leading-snug text-muted">{description}</p> : null}
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-muted hover:bg-surfaceMuted hover:text-foreground"
+              aria-label="Fermer"
+            >
+              <X className="h-4 w-4" />
+            </button>
           </div>
-        )}
+        </div>
+
+        <div className="overflow-y-auto overscroll-contain px-4 py-4 scrollbar-thin sm:px-6 sm:py-5 max-h-[calc(92dvh-10.5rem)] sm:max-h-[calc(min(88dvh,900px)-10.5rem)]">
+          {children}
+        </div>
+
+        {footer ? (
+          <div className="shrink-0 border-t border-border bg-surface px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-4 sm:pb-4">
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end [&>button]:w-full sm:[&>button]:w-auto">
+              {footer}
+            </div>
+          </div>
+        ) : null}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

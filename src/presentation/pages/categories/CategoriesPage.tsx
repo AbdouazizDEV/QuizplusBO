@@ -15,6 +15,7 @@ import { Badge } from '@presentation/components/ui/Badge';
 import { ConfirmDialog } from '@presentation/components/feedback/ConfirmDialog';
 import { CategoryFormModal } from './CategoryFormModal';
 import { toastApiError } from '@shared/lib/api-error-toast';
+import { getCategoryCoverUrl } from '@shared/lib/category-cover';
 
 export default function CategoriesPage() {
   const list = useCategoriesQuery();
@@ -36,6 +37,31 @@ export default function CategoriesPage() {
   };
 
   const columns: Column<Category>[] = [
+    {
+      key: 'cover',
+      header: 'Image',
+      width: '96px',
+      cell: (c) => {
+        const src = getCategoryCoverUrl(c.slug, c.cover_url);
+        const custom = Boolean(c.cover_url?.trim());
+        return (
+          <button
+            type="button"
+            className="group relative block overflow-hidden rounded-xl ring-1 ring-inset ring-border shadow-soft transition hover:ring-brand/40"
+            aria-label={`Voir l’image de ${c.name}`}
+            title={custom ? 'Couverture personnalisée — cliquer pour modifier' : 'Image par défaut joueur — cliquer pour modifier'}
+            onClick={() => onEdit(c)}
+          >
+            <img src={src} alt="" className="h-14 w-20 object-cover transition group-hover:scale-[1.03]" />
+            {!custom ? (
+              <span className="absolute inset-x-0 bottom-0 bg-black/55 px-1 py-0.5 text-center text-[10px] font-semibold text-white">
+                Défaut
+              </span>
+            ) : null}
+          </button>
+        );
+      },
+    },
     {
       key: 'name',
       header: 'Catégorie',
@@ -60,7 +86,7 @@ export default function CategoriesPage() {
     {
       key: 'icon',
       header: 'Icône',
-      cell: (c) => (c.icon ? <Badge>{c.icon}</Badge> : <span className="text-muted">—</span>),
+      cell: (c) => (c.icon ? <Badge>{c.icon}</Badge> : <span className="text-muted" />),
       width: '140px',
     },
     {
@@ -78,7 +104,7 @@ export default function CategoriesPage() {
             <code className="text-2xs text-muted">{c.color}</code>
           </div>
         ) : (
-          <span className="text-muted">—</span>
+          <span className="text-muted" />
         ),
     },
     {

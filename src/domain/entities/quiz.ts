@@ -65,3 +65,14 @@ export interface ImportIntoQuizResult {
   quiz_id: string;
   imported_questions: number;
 }
+
+export interface GenerateQuizQuestionsInput {
+  count?: number;
+}
+
+export interface GenerateQuizQuestionsResult {
+  quiz_id: string;
+  generated_questions: number;
+  total_questions: number;
+  provider?: string;
+}

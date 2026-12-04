@@ -5,7 +5,7 @@ export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       className={cn(
-        'rounded-2xl border border-border bg-surface shadow-soft transition-shadow',
+        'animate-fade-in rounded-[18px] border border-border bg-surface shadow-card transition duration-200 hover:shadow-soft',
         className,
       )}
       {...props}
@@ -23,7 +23,7 @@ export function CardHeader({ title, description, actions, className, children, .
   return (
     <div
       className={cn(
-        'flex items-start justify-between gap-4 border-b border-border px-6 py-4',
+        'flex flex-col gap-3 border-b border-border px-4 py-4 sm:flex-row sm:items-start sm:justify-between sm:gap-4 sm:px-6',
         className,
       )}
       {...rest}
@@ -35,13 +35,13 @@ export function CardHeader({ title, description, actions, className, children, .
         </div>
       )}
       {children}
-      {actions && <div className="shrink-0 flex items-center gap-2">{actions}</div>}
+      {actions && <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:shrink-0 sm:justify-end">{actions}</div>}
     </div>
   );
 }
 
 export function CardBody({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('p-6', className)} {...props} />;
+  return <div className={cn('p-4 sm:p-6', className)} {...props} />;
 }
 
 export function CardFooter({ className, ...props }: HTMLAttributes<HTMLDivElement>) {

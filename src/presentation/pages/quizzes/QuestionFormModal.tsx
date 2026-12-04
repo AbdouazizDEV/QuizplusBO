@@ -191,7 +191,10 @@ export function QuestionFormModal({ open, quizId, initial, onClose, onSubmit, su
           {...register('correct_option_id')}
           label="Bonne réponse"
           placeholder="Sélectionner…"
-          options={options.map((o) => ({ value: o.id, label: `${o.id} — ${o.label || '(vide)'}` }))}
+          options={options.map((o, index) => ({
+            value: o.id,
+            label: `${['A', 'B', 'C', 'D', 'E', 'F'][index] ?? 'Réponse'}. ${o.label?.trim() || 'Sans libellé'}`,
+          }))}
           error={errors.correct_option_id?.message}
         />
 

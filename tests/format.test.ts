@@ -10,11 +10,11 @@ describe('format helpers', () => {
   it('tronque proprement', () => {
     expect(truncate('abcdef', 4)).toBe('abc…');
     expect(truncate('abc', 5)).toBe('abc');
-    expect(truncate(undefined)).toBe('—');
+    expect(truncate(undefined)).toBe('');
   });
 
   it('formatte les nombres', () => {
-    expect(formatNumber(undefined)).toBe('—');
+    expect(formatNumber(undefined)).toBe('Non renseigné');
     expect(formatNumber(1234)).toMatch(/1.{0,2}234/);
   });
 });

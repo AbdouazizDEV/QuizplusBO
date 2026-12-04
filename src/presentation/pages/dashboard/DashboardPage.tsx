@@ -1,246 +1,239 @@
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import {
+  FolderTree,
+  Layers,
   ListTodo,
-  Users,
   Swords,
   Trophy,
-  Layers,
-  FolderTree,
-  ArrowUpRight,
-  Sparkles,
+  Users,
 } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
-import { useQuizzesQuery } from '@application/quizzes/use-quizzes';
+import { useArenaCoverage } from '@application/arena/use-arena';
+import { useCategoriesQuery } from '@application/categories/use-categories';
 import { useChallengesQuery } from '@application/challenges/use-challenges';
 import { useCompetitionsQuery } from '@application/competitions/use-competitions';
-import { useProfilesQuery } from '@application/profiles/use-profiles';
 import { useLevelsQuery } from '@application/levels/use-levels';
-import { useCategoriesQuery } from '@application/categories/use-categories';
+import { useProfilesQuery } from '@application/profiles/use-profiles';
+import { useQuizzesQuery } from '@application/quizzes/use-quizzes';
 import { PageHeader } from '@presentation/components/data/PageHeader';
 import { Card, CardBody, CardHeader } from '@presentation/components/ui/Card';
 import { Skeleton } from '@presentation/components/ui/Skeleton';
-import { Badge } from '@presentation/components/ui/Badge';
-import { formatNumber, truncate } from '@shared/lib/format';
-import { COMPETITION_STATUS_LABELS, COMPETITION_STATUS_TONES } from '@shared/lib/competition-status';
+import { COMPETITION_STATUS_LABELS } from '@shared/lib/competition-status';
+import { CHALLENGE_STATUS_LABELS } from '@shared/lib/challenge-status';
 import type { CompetitionStatus } from '@domain/entities/competition';
+import type { ChallengeStatus } from '@domain/entities/challenge';
+import { formatNumber } from '@shared/lib/format';
+import { useReducedMotion } from '@shared/lib/use-reduced-motion';
 
-interface KpiProps {
-  label: string;
-  value: string | number;
-  icon: LucideIcon;
-  loading?: boolean;
-  to?: string;
-  tone?: 'brand' | 'accent' | 'info' | 'success' | 'warning';
+const TILES = [
+  { key: 'quiz', label: 'Quiz', to: '/quizzes', icon: ListTodo, tone: 'bg-[#FFF6E8] dark:bg-[#3a2a18]' },
+  { key: 'profiles', label: 'Profils', to: '/profiles', icon: Users, tone: 'bg-[#FFEDE6] dark:bg-[#3a221c]' },
+  { key: 'duels', label: 'Duels', to: '/challenges', icon: Swords, tone: 'bg-[#E7F6EF] dark:bg-[#163028]' },
+  { key: 'tournois', label: 'Tournois', to: '/competitions', icon: Trophy, tone: 'bg-[#F3EEF8] dark:bg-[#2a2236]' },
+  { key: 'niveaux', label: 'Niveaux', to: '/levels', icon: Layers, tone: 'bg-[#EAF4FF] dark:bg-[#1b2838]' },
+  { key: 'categories', label: 'Catégories', to: '/categories', icon: FolderTree, tone: 'bg-[#FFF1D6] dark:bg-[#3a3018]' },
+] as const;
+
+export default function DashboardPage() {
+  const reduced = useReducedMotion();
+  const quizzes = useQuizzesQuery({ page: 1, limit: 100 });
+  const challenges = useChallengesQuery({ page: 1, limit: 100 });
+  const competitions = useCompetitionsQuery({ page: 1, limit: 100 });
+  const profiles = useProfilesQuery({ page: 1, limit: 1 });
+  const levels = useLevelsQuery();
+  const categories = useCategoriesQuery();
+  const coverage = useArenaCoverage();
+
+  const quizItems = quizzes.data?.items ?? [];
+  const categoryName = new Map((categories.data ?? []).map((category) => [category.id, category.name]));
+  const byCategory = countBy(quizItems.map((quiz) => (quiz.category_id ? categoryName.get(quiz.category_id) ?? 'Sans catégorie' : 'Sans catégorie')));
+  const byDifficulty = countBy(quizItems.map((quiz) => quiz.difficulty_level || 'Sans niveau'));
+  const statusSeries = mergeStatus(
+    countBy((challenges.data?.items ?? []).map((item) => challengeLabel(item.status))),
+    countBy((competitions.data?.items ?? []).map((item) => competitionLabel(item.status))),
+  );
+  const arenaSeries = (coverage.data?.universes ?? []).map((universe) => ({
+    name: shortUniverse(universe.label),
+    reserve: universe.reserve,
+  }));
+  const recent = quizItems.slice(0, 6);
+  const maxQuestions = Math.max(1, ...recent.map((quiz) => quiz.total_questions ?? 0));
+  const values: Record<(typeof TILES)[number]['key'], string> = {
+    quiz: formatNumber(quizzes.data?.total),
+    profiles: formatNumber(profiles.data?.total),
+    duels: formatNumber(challenges.data?.total),
+    tournois: formatNumber(competitions.data?.total),
+    niveaux: formatNumber(levels.data?.length),
+    categories: formatNumber(categories.data?.length),
+  };
+  const loading: Record<(typeof TILES)[number]['key'], boolean> = {
+    quiz: quizzes.isLoading,
+    profiles: profiles.isLoading,
+    duels: challenges.isLoading,
+    tournois: competitions.isLoading,
+    niveaux: levels.isLoading,
+    categories: categories.isLoading,
+  };
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        breadcrumb="Console admin"
+        title={<span>Tableau de bord <span className="quizz-gradient-text">Quizz+</span></span>}
+        description="Volumes réels du catalogue, des duels, des tournois et de la banque Arena."
+      />
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {TILES.map((tile) => (
+          <Link key={tile.key} to={tile.to} className={`rounded-[18px] p-5 shadow-soft transition duration-200 hover:-translate-y-0.5 ${tile.tone}`}>
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-bold text-[#1A1A2E] dark:text-foreground">{tile.label}</p>
+              <tile.icon className="h-5 w-5 text-[#E8431A]" />
+            </div>
+            {loading[tile.key] ? <Skeleton className="mt-3 h-8 w-20" /> : <p className="mt-2 text-3xl font-black text-[#1A1A2E] dark:text-foreground">{values[tile.key]}</p>}
+          </Link>
+        ))}
+      </div>
+
+      <div className="grid gap-4 xl:grid-cols-2">
+        <ChartCard title="Quiz par catégorie" empty={byCategory.length === 0} loading={quizzes.isLoading}>
+          <ResponsiveContainer width="100%" height={260}>
+            <BarChart data={byCategory}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} />
+              <XAxis dataKey="name" tick={{ fontSize: 12 }} />
+              <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
+              <Tooltip />
+              <Bar dataKey="total" name="Quiz" fill="#E8431A" radius={[8, 8, 0, 0]} isAnimationActive={!reduced} />
+            </BarChart>
+          </ResponsiveContainer>
+        </ChartCard>
+        <ChartCard title="Quiz par difficulté" empty={byDifficulty.length === 0} loading={quizzes.isLoading}>
+          <ResponsiveContainer width="100%" height={260}>
+            <BarChart data={byDifficulty}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} />
+              <XAxis dataKey="name" tick={{ fontSize: 12 }} />
+              <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
+              <Tooltip />
+              <Bar dataKey="total" name="Quiz" fill="#F5A623" radius={[8, 8, 0, 0]} isAnimationActive={!reduced} />
+            </BarChart>
+          </ResponsiveContainer>
+        </ChartCard>
+        <ChartCard title="Statuts des duels et des tournois" empty={statusSeries.length === 0} loading={challenges.isLoading || competitions.isLoading}>
+          <ResponsiveContainer width="100%" height={260}>
+            <AreaChart data={statusSeries}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} />
+              <XAxis dataKey="name" tick={{ fontSize: 12 }} />
+              <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
+              <Tooltip />
+              <Area type="monotone" dataKey="duels" name="Duels" stroke="#E8431A" fill="#E8431A" fillOpacity={0.25} isAnimationActive={!reduced} />
+              <Area type="monotone" dataKey="tournois" name="Tournois" stroke="#7DCEA0" fill="#7DCEA0" fillOpacity={0.35} isAnimationActive={!reduced} />
+            </AreaChart>
+          </ResponsiveContainer>
+        </ChartCard>
+        <ChartCard
+          title="Réserve Arena par univers"
+          description={coverage.data ? `${formatNumber(coverage.data.validated)} questions validées au total. La ventilation par univers porte sur la réserve.` : 'Couverture Arena indisponible.'}
+          empty={!coverage.isError && arenaSeries.length === 0}
+          loading={coverage.isLoading}
+        >
+          <ResponsiveContainer width="100%" height={260}>
+            <BarChart data={arenaSeries}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} />
+              <XAxis dataKey="name" tick={{ fontSize: 11 }} />
+              <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
+              <Tooltip />
+              <Bar dataKey="reserve" name="Réserve" fill="#BB8FCE" radius={[8, 8, 0, 0]} isAnimationActive={!reduced} />
+            </BarChart>
+          </ResponsiveContainer>
+        </ChartCard>
+      </div>
+
+      <Card>
+        <CardHeader
+          title="Quiz récents"
+          description="La barre compare le nombre de questions au quiz le plus fourni de cette liste."
+          actions={<Link to="/quizzes" className="text-xs font-bold uppercase tracking-widest text-brand-600">Tout voir</Link>}
+        />
+        <CardBody className="space-y-4">
+          {recent.length === 0 ? <p className="text-sm text-muted">Aucun quiz pour le moment.</p> : null}
+          {recent.map((quiz) => {
+            const questions = quiz.total_questions ?? 0;
+            const width = Math.round((questions / maxQuestions) * 100);
+            return (
+              <Link key={quiz.id} to={`/quizzes/${quiz.id}`} className="block">
+                <div className="mb-1 flex items-center justify-between gap-3">
+                  <p className="truncate text-sm font-bold">{quiz.title}</p>
+                  <p className="text-xs text-muted">{formatNumber(questions)} questions</p>
+                </div>
+                <div className="h-2 overflow-hidden rounded-full bg-surfaceMuted">
+                  <div className="h-full rounded-full bg-[#E8431A] transition-all duration-700" style={{ width: `${width}%` }} />
+                </div>
+              </Link>
+            );
+          })}
+        </CardBody>
+      </Card>
+    </div>
+  );
 }
 
-const TONE_BG: Record<NonNullable<KpiProps['tone']>, string> = {
-  brand: 'from-brand-500 to-accent-400',
-  accent: 'from-accent-400 to-accent-300',
-  info: 'from-info to-brand-500',
-  success: 'from-success to-info',
-  warning: 'from-accent-400 to-warning',
-};
-
-function KpiCard({ label, value, icon: Icon, loading, to, tone = 'brand' }: KpiProps) {
-  const content = (
-    <Card className="group relative overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:shadow-card">
-      <span
-        className={`absolute -right-12 -top-12 h-44 w-44 rounded-full bg-gradient-to-br ${TONE_BG[tone]} opacity-15 blur-2xl transition-opacity group-hover:opacity-30`}
-        aria-hidden
-      />
-      <CardBody className="relative">
-        <div className="flex items-center justify-between">
-          <span className={`inline-flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br ${TONE_BG[tone]} text-white shadow-soft`}>
-            <Icon className="h-5 w-5" />
-          </span>
-          {to ? (
-            <ArrowUpRight className="h-4 w-4 text-muted transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-foreground" />
-          ) : null}
-        </div>
-        <div className="mt-4">
-          <p className="text-2xs font-bold uppercase tracking-widest text-muted">{label}</p>
-          {loading ? (
-            <Skeleton className="mt-2 h-8 w-24" />
-          ) : (
-            <p className="mt-1 text-3xl font-black text-foreground">{value}</p>
-          )}
-        </div>
+function ChartCard({
+  title,
+  description,
+  empty,
+  loading,
+  children,
+}: {
+  title: string;
+  description?: string;
+  empty: boolean;
+  loading: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <Card>
+      <CardHeader title={title} description={description} />
+      <CardBody>
+        {loading ? <Skeleton className="h-[260px] w-full" /> : empty ? <p className="py-16 text-center text-sm text-muted">Pas encore de données pour ce graphique.</p> : children}
       </CardBody>
     </Card>
   );
-
-  if (to)
-    return (
-      <Link to={to} className="block focus:outline-none">
-        {content}
-      </Link>
-    );
-  return content;
 }
 
-export default function DashboardPage() {
-  const quizzes = useQuizzesQuery({ page: 1, limit: 5 });
-  const challenges = useChallengesQuery({ page: 1, limit: 5 });
-  const competitions = useCompetitionsQuery({ page: 1, limit: 5 });
-  const profiles = useProfilesQuery({ page: 1, limit: 5 });
-  const levels = useLevelsQuery();
-  const categories = useCategoriesQuery();
+function countBy(values: string[]): Array<{ name: string; total: number }> {
+  const map = new Map<string, number>();
+  for (const value of values) map.set(value, (map.get(value) ?? 0) + 1);
+  return [...map.entries()].map(([name, total]) => ({ name, total }));
+}
 
-  return (
-    <div className="space-y-8">
-      <PageHeader
-        breadcrumb="Console admin"
-        title={
-          <span>
-            Bienvenue 👋 le backoffice de <span className="quizz-gradient-text">Quizz+</span>
-            
-          </span>
-        }
-        description="Vue d'ensemble du contenu, des défis et de l'audience."
-      />
+function mergeStatus(duels: Array<{ name: string; total: number }>, tournois: Array<{ name: string; total: number }>) {
+  const names = [...new Set([...duels.map((item) => item.name), ...tournois.map((item) => item.name)])];
+  return names.map((name) => ({
+    name,
+    duels: duels.find((item) => item.name === name)?.total ?? 0,
+    tournois: tournois.find((item) => item.name === name)?.total ?? 0,
+  }));
+}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-        <KpiCard
-          label="Quiz"
-          value={formatNumber(quizzes.data?.total)}
-          icon={ListTodo}
-          loading={quizzes.isLoading}
-          to="/quizzes"
-          tone="brand"
-        />
-        <KpiCard
-          label="Profils"
-          value={formatNumber(profiles.data?.total)}
-          icon={Users}
-          loading={profiles.isLoading}
-          to="/profiles"
-          tone="info"
-        />
-        <KpiCard
-          label="Duels 1v1"
-          value={formatNumber(challenges.data?.total)}
-          icon={Swords}
-          loading={challenges.isLoading}
-          to="/challenges"
-          tone="accent"
-        />
-        <KpiCard
-          label="Tournois"
-          value={formatNumber(competitions.data?.total)}
-          icon={Trophy}
-          loading={competitions.isLoading}
-          to="/competitions"
-          tone="warning"
-        />
-        <KpiCard
-          label="Niveaux"
-          value={formatNumber(levels.data?.length)}
-          icon={Layers}
-          loading={levels.isLoading}
-          to="/levels"
-          tone="success"
-        />
-        <KpiCard
-          label="Catégories"
-          value={formatNumber(categories.data?.length)}
-          icon={FolderTree}
-          loading={categories.isLoading}
-          to="/categories"
-          tone="brand"
-        />
-      </div>
+function challengeLabel(status: string): string {
+  return CHALLENGE_STATUS_LABELS[status as ChallengeStatus] ?? status;
+}
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader
-            title="Quiz récents"
-            description="Les derniers quiz publiés"
-            actions={
-              <Link
-                to="/quizzes"
-                className="text-xs font-bold uppercase tracking-widest text-brand-600 hover:text-brand-700"
-              >
-                Tout voir
-              </Link>
-            }
-          />
-          <CardBody className="space-y-2">
-            {quizzes.isLoading ? (
-              <div className="space-y-2">
-                {Array.from({ length: 4 }).map((_, i) => (
-                  <Skeleton key={i} className="h-12 w-full" />
-                ))}
-              </div>
-            ) : (quizzes.data?.items?.length ?? 0) === 0 ? (
-              <p className="py-8 text-center text-sm text-muted">Aucun quiz pour le moment.</p>
-            ) : (
-              quizzes.data!.items.map((q) => (
-                <Link
-                  key={q.id}
-                  to={`/quizzes/${q.id}`}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-border bg-surface/60 p-3 transition-colors hover:border-brand-500/40 hover:bg-brand-50/40 dark:hover:bg-brand-500/5"
-                >
-                  <div className="min-w-0 flex items-center gap-3">
-                    <span className="quizz-gradient inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white">
-                      <Sparkles className="h-4 w-4" />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-bold text-foreground">{q.title}</p>
-                      <p className="text-2xs text-muted">{truncate(q.description, 80)}</p>
-                    </div>
-                  </div>
-                  <Badge tone="brand">{q.difficulty_level ?? '—'}</Badge>
-                </Link>
-              ))
-            )}
-          </CardBody>
-        </Card>
+function competitionLabel(status: string): string {
+  return COMPETITION_STATUS_LABELS[status as CompetitionStatus] ?? status;
+}
 
-        <Card>
-          <CardHeader
-            title="Tournois actifs"
-            description="Tournois en cours ou inscriptions ouvertes"
-            actions={
-              <Link
-                to="/competitions"
-                className="text-xs font-bold uppercase tracking-widest text-brand-600 hover:text-brand-700"
-              >
-                Tout voir
-              </Link>
-            }
-          />
-          <CardBody className="space-y-2">
-            {competitions.isLoading ? (
-              <div className="space-y-2">
-                {Array.from({ length: 4 }).map((_, i) => (
-                  <Skeleton key={i} className="h-12 w-full" />
-                ))}
-              </div>
-            ) : (competitions.data?.items?.length ?? 0) === 0 ? (
-              <p className="py-8 text-center text-sm text-muted">Aucune compétition pour le moment.</p>
-            ) : (
-              competitions.data!.items.map((c) => (
-                <div
-                  key={c.id}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-border bg-surface/60 p-3"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-bold text-foreground">{c.title}</p>
-                    <p className="text-2xs text-muted">{truncate(c.description, 80)}</p>
-                  </div>
-                  <Badge
-                    tone={
-                      COMPETITION_STATUS_TONES[String(c.status) as CompetitionStatus] ?? 'neutral'
-                    }
-                  >
-                    {COMPETITION_STATUS_LABELS[String(c.status) as CompetitionStatus] ?? String(c.status)}
-                  </Badge>
-                </div>
-              ))
-            )}
-          </CardBody>
-        </Card>
-      </div>
-    </div>
-  );
+function shortUniverse(label: string): string {
+  return label.split(',')[0] ?? label;
 }

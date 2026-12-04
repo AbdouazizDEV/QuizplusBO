@@ -4,6 +4,7 @@ export interface Category {
   slug: string;
   icon?: string | null;
   color?: string | null;
+  cover_url?: string | null;
 }
 
 export interface CreateCategoryInput {
@@ -11,6 +12,7 @@ export interface CreateCategoryInput {
   slug: string;
   icon?: string | null;
   color?: string | null;
+  cover_url?: string | null;
 }
 
 export type UpdateCategoryInput = Partial<CreateCategoryInput>;
