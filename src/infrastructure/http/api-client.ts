@@ -99,6 +99,23 @@ export class ApiClient {
     return data as T;
   }
 
+  async download(path: string, query?: QueryParams | object): Promise<Blob> {
+    const url = buildUrl(path, query as QueryParams | undefined);
+    const headers: Record<string, string> = {};
+    const apiKey = getApiKey();
+    if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
+    let res: Response;
+    try {
+      res = await fetch(url, { method: 'GET', headers });
+    } catch (err) {
+      throw mapNetworkError(err);
+    }
+    if (!res.ok) {
+      throw mapHttpError(res.status, await parseResponse(res));
+    }
+    return res.blob();
+  }
+
   get<T>(path: string, query?: QueryParams | object, signal?: AbortSignal): Promise<T> {
     return this.request<T>(path, { method: 'GET', query: query as QueryParams | undefined, signal });
   }

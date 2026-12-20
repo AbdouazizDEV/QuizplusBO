@@ -128,6 +128,7 @@ export interface NotificationsRepository {
 
 export interface MediaRepository {
   uploadImage(input: UploadImageInput): Promise<UploadImageResult>;
+  uploadImageFile(file: File, ownerId: string): Promise<UploadImageResult>;
 }
 
 export interface WeeklyChallengesRepository {

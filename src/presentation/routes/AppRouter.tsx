@@ -16,6 +16,7 @@ const CompetitionsPage = lazy(() => import('../pages/competitions/CompetitionsPa
 const WeeklyChallengesPage = lazy(() => import('../pages/weekly-challenges/WeeklyChallengesPage'));
 const WeeklyChallengeDetailPage = lazy(() => import('../pages/weekly-challenges/WeeklyChallengeDetailPage'));
 const ArenaEditionPage = lazy(() => import('../pages/arena/ArenaEditionPage'));
+const ArenaCampusesPage = lazy(() => import('../pages/arena/ArenaCampusesPage'));
 const ArenaContentPage = lazy(() => import('../pages/arena/ArenaContentPage'));
 const ArenaProductPage = lazy(() => import('../pages/arena/ArenaProductPage'));
 const ArenaRolesPage = lazy(() => import('../pages/arena/ArenaRolesPage'));
@@ -57,6 +58,7 @@ const router = createBrowserRouter([
       { path: '/weekly-challenges/:id', element: <Suspense fallback={<PageLoader />}><WeeklyChallengeDetailPage /></Suspense> },
       { path: '/competitions', element: <Suspense fallback={<PageLoader />}><CompetitionsPage /></Suspense> },
       { path: '/arena', element: <Suspense fallback={<PageLoader />}><ArenaEditionPage /></Suspense> },
+      { path: '/arena/campuses', element: <Suspense fallback={<PageLoader />}><ArenaCampusesPage /></Suspense> },
       { path: '/arena/content', element: <Suspense fallback={<PageLoader />}><ArenaContentPage /></Suspense> },
       { path: '/arena/product', element: <Suspense fallback={<PageLoader />}><ArenaProductPage /></Suspense> },
       { path: '/arena/roles', element: <Suspense fallback={<PageLoader />}><ArenaRolesPage /></Suspense> },

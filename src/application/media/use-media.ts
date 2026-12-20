@@ -1,6 +1,13 @@
 import { useMutation } from '@tanstack/react-query';
 import { mediaRepository } from '@infrastructure/repositories/media.repository';
 
+export function useUploadImageFile() {
+  return useMutation({
+    mutationFn: (vars: { file: File; ownerId: string }) =>
+      mediaRepository.uploadImageFile(vars.file, vars.ownerId),
+  });
+}
+
 export function useUploadImage() {
   return useMutation({
     mutationFn: async (vars: { file: File; ownerId: string }) => {

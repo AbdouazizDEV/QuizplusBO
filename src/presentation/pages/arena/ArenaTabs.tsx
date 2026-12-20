@@ -3,6 +3,7 @@ import { cn } from '@shared/lib/cn';
 
 const LINKS = [
   { to: '/arena', label: 'Édition', end: true },
+  { to: '/arena/campuses', label: 'Campus' },
   { to: '/arena/content', label: 'Contenu' },
   { to: '/arena/product', label: 'Produit' },
   { to: '/arena/roles', label: 'Rôles' },

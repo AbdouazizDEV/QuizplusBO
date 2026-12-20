@@ -96,7 +96,11 @@ export default function ArenaRegistrationsPage() {
     }
     try {
       await review.mutateAsync({ registrationId: selected.id, actor_id: actorId, decision, note: note.trim() });
-      toast.success(decision === 'accepted' ? 'Justificatif accepté. Le joueur est notifié.' : 'Justificatif rejeté. Le joueur est notifié.');
+      toast.success(
+        decision === 'accepted'
+          ? 'Numéro étudiant accepté. Le joueur est notifié.'
+          : 'Numéro étudiant rejeté. Le joueur est notifié.',
+      );
       setNote('');
       void list.refetch();
     } catch (error) {

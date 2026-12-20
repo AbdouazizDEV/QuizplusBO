@@ -25,12 +25,45 @@ export const ARENA_WEEKDAYS = [
 
 export const ARENA_ANSWER_LETTERS = ['A', 'B', 'C', 'D'] as const;
 
+export type ArenaCampusLifecycle = 'to_confirm' | 'confirmed' | 'substitute';
+
+export interface ArenaCampusCounters {
+  registered: number;
+  pending: number;
+  accepted: number;
+  rejected: number;
+  active: number;
+}
+
 export interface ArenaCampus {
   id: string;
   code: string;
   name: string;
+  acronym?: string;
+  logo_url?: string | null;
+  city?: string | null;
+  wave?: number | null;
+  finale_at?: string | null;
+  finale_place?: string | null;
+  lifecycle_status?: ArenaCampusLifecycle | string;
   role: string;
   prospect_order: number;
+  is_active?: boolean;
+  counters?: ArenaCampusCounters;
+}
+
+export interface ArenaCampusBoard {
+  registration_goal: number;
+  totals: ArenaCampusCounters;
+  campuses: ArenaCampus[];
+}
+
+export interface ArenaEditionSettings {
+  registration_goal: number;
+  verification_mode: 'manual' | 'roster_import' | 'email_domain' | string;
+  require_regulation_consent: boolean;
+  allow_player_campus_change: boolean;
+  mission_requires_accepted_doc: boolean;
 }
 
 export interface ArenaPeriod {
@@ -114,6 +147,9 @@ export interface ArenaPageContent {
 
 export interface ArenaEdition {
   edition_key: string;
+  title?: string;
+  starts_on?: string | null;
+  ends_on?: string | null;
   timezone: string;
   status: string;
   premium_expires_at?: string | null;
@@ -122,6 +158,7 @@ export interface ArenaEdition {
     weekday_closes_at: string;
     friday_appeal_until: string;
   };
+  settings?: ArenaEditionSettings;
   page_content?: ArenaPageContent;
   campuses: ArenaCampus[];
   periods: ArenaPeriod[];
@@ -295,7 +332,20 @@ export interface ArenaProductDashboard {
   phase: string;
   period: { id: string; label: string; campus: string | null; starts_on: string; ends_on: string } | null;
   next_period: { id: string; label: string; starts_on: string; ends_on: string } | null;
-  registrations: { total: number; accepted: number; pending: number };
+  registrations: {
+    total: number;
+    accepted: number;
+    pending: number;
+    goal?: number;
+    progress_pct?: number;
+    by_campus?: Array<{
+      id: string;
+      name: string;
+      acronym: string;
+      is_active: boolean;
+      counters: ArenaCampusCounters;
+    }>;
+  };
   activity: { quiz_plays: number; themes: Array<{ universe: string; plays: number }> };
   finalists: { published_at: string; count: number } | null;
   anti_cheat: { level: string; flags: Array<{ code: string; detail: string }>; prevention: string[] };
@@ -307,6 +357,13 @@ export function campusRoleLabel(role: string): string {
   if (role === 'backup') return 'Secours';
   if (role === 'priority') return 'Prioritaire';
   return role;
+}
+
+export function campusLifecycleLabel(status?: string | null): string {
+  if (status === 'to_confirm') return 'À confirmer';
+  if (status === 'confirmed') return 'Confirmé';
+  if (status === 'substitute') return 'Remplaçant';
+  return status || 'Statut';
 }
 
 export function universeLabel(code?: string | null): string {

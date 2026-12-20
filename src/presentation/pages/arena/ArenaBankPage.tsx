@@ -19,6 +19,7 @@ import { formatNumber } from '@shared/lib/format';
 import { formatProfileLabel } from '@shared/lib/profile-label';
 import { useDebouncedValue } from '@shared/lib/use-debounced-value';
 import { ArenaTabs } from './ArenaTabs';
+import { useArenaEditionKey } from './arena-selection';
 
 type LivePool = 'campus' | 'finale';
 type ListPool = '' | 'drafts' | 'ready' | 'live_campus' | 'live_finale';
@@ -39,6 +40,8 @@ export default function ArenaBankPage() {
   const [universeFilter, setUniverseFilter] = useState('');
   const [listPool, setListPool] = useState<ListPool>('');
   const debouncedSearch = useDebouncedValue(search, 300);
+  const editionKey = useArenaEditionKey();
+  const [exporting, setExporting] = useState<'json' | 'xlsx' | 'pdf' | null>(null);
 
   const questionsQuery = useArenaQuestions({
     page,
@@ -47,6 +50,7 @@ export default function ArenaBankPage() {
     universe: universeFilter || undefined,
     pool: listPool || undefined,
     search: debouncedSearch || undefined,
+    edition_key: editionKey || undefined,
   });
 
   const [draftOverlay, setDraftOverlay] = useState<ArenaQuestionView[]>([]);
@@ -72,6 +76,40 @@ export default function ArenaBankPage() {
 
   const total = questionsQuery.data?.total ?? items.length;
   const act = useArenaAction(async (job: () => Promise<unknown>) => job());
+
+  const exportBank = async (format: 'json' | 'xlsx' | 'pdf') => {
+    setExporting(format);
+    try {
+      const query = {
+        status: status || undefined,
+        universe: universeFilter || undefined,
+        pool: listPool || undefined,
+        search: debouncedSearch || undefined,
+        edition_key: editionKey || undefined,
+      };
+      const stem = `arena-banque-${editionKey || 'arena'}`;
+      if (format === 'json') {
+        const doc = await apiClient.get<BankExport>(Endpoints.arena.bankExport, query);
+        if (doc.counts.exported !== doc.counts.matching) {
+          throw new Error('Le fichier ne couvre pas tout le filtre.');
+        }
+        saveFile(`${stem}.json`, JSON.stringify(doc, null, 2), 'application/json');
+        toast.success(
+          `${formatNumber(doc.counts.exported)} questions exportées, identique au filtre (${formatNumber(doc.counts.matching)}).`,
+        );
+      } else if (format === 'xlsx') {
+        saveBlob(`${stem}.xlsx`, await apiClient.download(Endpoints.arena.bankExportXlsx, query));
+        toast.success('Classeur Excel prêt pour la revue éditoriale.');
+      } else {
+        saveBlob(`${stem}.pdf`, await apiClient.download(Endpoints.arena.bankExportPdf, query));
+        toast.success('PDF prêt pour la revue éditoriale.');
+      }
+    } catch (error) {
+      toastApiError(error);
+    } finally {
+      setExporting(null);
+    }
+  };
 
   const generate = async () => {
     if (!authorId) return;
@@ -281,6 +319,25 @@ export default function ArenaBankPage() {
             </CardBody>
           </Card>
 
+          <Card>
+            <CardBody className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-muted">
+                Cette page en montre {formatNumber(items.length)} sur {formatNumber(total)}. L’export reprend les {formatNumber(total)} questions du filtre, en Excel, en PDF ou en JSON : identifiant, version, énoncé, options, clé, explication, univers, difficulté, source et état.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button loading={exporting === 'xlsx'} disabled={exporting !== null} onClick={() => void exportBank('xlsx')}>
+                  Exporter Excel
+                </Button>
+                <Button variant="secondary" loading={exporting === 'pdf'} disabled={exporting !== null} onClick={() => void exportBank('pdf')}>
+                  Exporter PDF
+                </Button>
+                <Button variant="outline" loading={exporting === 'json'} disabled={exporting !== null} onClick={() => void exportBank('json')}>
+                  Exporter JSON
+                </Button>
+              </div>
+            </CardBody>
+          </Card>
+
           {questionsQuery.isLoading ? (
             <Card>
               <CardBody>
@@ -390,6 +447,25 @@ export default function ArenaBankPage() {
       </div>
     </div>
   );
+}
+
+type BankExport = {
+  schema_version: string;
+  scope: { edition_key: string };
+  counts: { matching: number; exported: number };
+};
+
+function saveFile(name: string, contents: string, type: string) {
+  saveBlob(name, new Blob([contents], { type }));
+}
+
+function saveBlob(name: string, blob: Blob) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  link.click();
+  URL.revokeObjectURL(url);
 }
 
 function statusTone(status: string): 'neutral' | 'warning' | 'success' | 'info' {

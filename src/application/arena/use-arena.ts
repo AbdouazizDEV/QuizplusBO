@@ -1,9 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   ArenaBankQuestionsPage,
+  ArenaCampusBoard,
   ArenaCompetitionEventsPage,
   ArenaCoverage,
   ArenaEdition,
+  ArenaEditionSettings,
   ArenaMissionDraw,
   ArenaProductDashboard,
   ArenaQuestionView,
@@ -13,6 +15,7 @@ import type {
 } from '@domain/entities/arena';
 import { apiClient } from '@infrastructure/http/api-client';
 import { Endpoints } from '@infrastructure/http/endpoints';
+import { useArenaEditionKey } from '@presentation/pages/arena/arena-selection';
 
 export const arenaKeys = {
   all: ['arena'] as const,
@@ -31,6 +34,8 @@ export const arenaKeys = {
     ['arena', 'competition-events', filters] as const,
   product: ['arena', 'product'] as const,
   registrations: (filters: Record<string, string | number | undefined>) => ['arena', 'registrations', filters] as const,
+  campuses: ['arena', 'campuses'] as const,
+  settings: ['arena', 'settings'] as const,
 };
 
 function useRefreshArena() {
@@ -39,9 +44,26 @@ function useRefreshArena() {
 }
 
 export function useArenaEdition() {
+  const editionKey = useArenaEditionKey();
   return useQuery({
-    queryKey: arenaKeys.edition,
-    queryFn: () => apiClient.get<ArenaEdition>(Endpoints.arena.edition),
+    queryKey: [...arenaKeys.edition, editionKey],
+    queryFn: () => apiClient.get<ArenaEdition>(Endpoints.arena.edition, editionKey ? { edition_key: editionKey } : undefined),
+  });
+}
+
+export function useArenaCampuses() {
+  const editionKey = useArenaEditionKey();
+  return useQuery({
+    queryKey: [...arenaKeys.campuses, editionKey],
+    queryFn: () => apiClient.get<ArenaCampusBoard>(Endpoints.arena.campuses, editionKey ? { edition_key: editionKey } : undefined),
+  });
+}
+
+export function useArenaEditionSettings() {
+  const editionKey = useArenaEditionKey();
+  return useQuery({
+    queryKey: [...arenaKeys.settings, editionKey],
+    queryFn: () => apiClient.get<ArenaEditionSettings>(Endpoints.arena.settings, editionKey ? { edition_key: editionKey } : undefined),
   });
 }
 
@@ -67,6 +89,7 @@ export function useArenaQuestions(filters: {
   universe?: string;
   pool?: string;
   search?: string;
+  edition_key?: string;
 } = {}) {
   const query = {
     page: filters.page ?? 1,
@@ -75,6 +98,7 @@ export function useArenaQuestions(filters: {
     universe: filters.universe || undefined,
     pool: filters.pool || undefined,
     search: filters.search || undefined,
+    edition_key: filters.edition_key || undefined,
   };
   return useQuery({
     queryKey: arenaKeys.questions(query),
@@ -132,6 +156,7 @@ export function useArenaRegistrations(filters: {
   search?: string;
   campus_id?: string;
 } = {}) {
+  const editionKey = useArenaEditionKey();
   const query = {
     page: filters.page ?? 1,
     limit: filters.limit ?? 20,
@@ -139,6 +164,7 @@ export function useArenaRegistrations(filters: {
     identity: filters.identity || undefined,
     search: filters.search || undefined,
     campus_id: filters.campus_id || undefined,
+    edition_key: editionKey || undefined,
   };
   return useQuery({
     queryKey: arenaKeys.registrations(query),

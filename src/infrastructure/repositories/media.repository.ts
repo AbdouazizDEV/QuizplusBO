@@ -13,6 +13,14 @@ export class HttpMediaRepository implements MediaRepository {
     const res = await apiClient.post<UploadResp>(Endpoints.media.uploadImage, input);
     return { secure_url: res.secure_url };
   }
+
+  async uploadImageFile(file: File, ownerId: string): Promise<UploadImageResult> {
+    const form = new FormData();
+    form.append('file', file);
+    form.append('owner_id', ownerId);
+    const res = await apiClient.postForm<UploadResp>(Endpoints.media.uploadImageFile, form);
+    return { secure_url: res.secure_url };
+  }
 }
 
 export const mediaRepository: MediaRepository = new HttpMediaRepository();
