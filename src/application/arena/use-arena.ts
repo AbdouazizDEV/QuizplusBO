@@ -6,6 +6,7 @@ import type {
   ArenaCoverage,
   ArenaEdition,
   ArenaEditionSettings,
+  ArenaGrandFinalists,
   ArenaMissionDraw,
   ArenaProductDashboard,
   ArenaQuestionView,
@@ -29,6 +30,7 @@ export const arenaKeys = {
     ['arena', 'mission-draw', periodId, universe, weekday] as const,
   ranking: (periodId: string) => ['arena', 'ranking', periodId] as const,
   suddenDeath: (periodId: string) => ['arena', 'sudden-death', periodId] as const,
+  grandFinalists: ['arena', 'grand-finalists'] as const,
   resilience: ['arena', 'resilience'] as const,
   competitionEvents: (filters: Record<string, string | number | undefined>) =>
     ['arena', 'competition-events', filters] as const,
@@ -137,6 +139,15 @@ export function useArenaRanking(periodId: string) {
     queryKey: arenaKeys.ranking(periodId),
     queryFn: () => apiClient.get<ArenaRanking>(Endpoints.arena.ranking(periodId)),
     enabled: Boolean(periodId),
+  });
+}
+
+export function useArenaGrandFinalists() {
+  const editionKey = useArenaEditionKey();
+  return useQuery({
+    queryKey: [...arenaKeys.grandFinalists, editionKey],
+    queryFn: () =>
+      apiClient.get<ArenaGrandFinalists>(Endpoints.arena.grandFinalists, editionKey ? { edition_key: editionKey } : undefined),
   });
 }
 

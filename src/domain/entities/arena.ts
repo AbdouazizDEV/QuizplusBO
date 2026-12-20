@@ -234,6 +234,40 @@ export interface ArenaRanking {
   }>;
 }
 
+export type ArenaGrandFinalistMode = 'campus' | 'wildcard';
+
+export interface ArenaGrandFinalistRow {
+  user_id: string;
+  pseudonym: string;
+  campus_id: string;
+  campus: string;
+  score: number;
+  correct_time_ms: number;
+  eligible: boolean;
+  control_reason: string | null;
+  rank?: number;
+  mode?: ArenaGrandFinalistMode;
+}
+
+/** QZ-123 — sélection hybride des 20 Grand Finalists. */
+export interface ArenaGrandFinalists {
+  edition_key: string;
+  period_id: string | null;
+  period_ends_on: string | null;
+  rule: string;
+  per_campus: number;
+  wild_cards: number;
+  roster_count: number;
+  publishable: boolean;
+  reason: string;
+  published: boolean;
+  published_at: string | null;
+  finalists: ArenaGrandFinalistRow[];
+  tied: ArenaGrandFinalistRow[];
+  short_campuses: Array<{ id: string; code: string; name: string }>;
+  control: ArenaGrandFinalistRow[];
+}
+
 /** QZ-276 — plan / session mort subite digitale. */
 export interface ArenaSuddenDeathPlan {
   period_id: string;
