@@ -278,6 +278,35 @@ export interface ArenaCampusCupStanding {
   progress: number;
   display_2dp: string;
   key_3800: number;
+  digital_100?: number;
+  live_100?: number;
+  cup_100?: number;
+  stage_counts?: [number, number, number, number, number];
+}
+
+export interface ArenaCampusCupRepresentative {
+  user_id: string;
+  pseudonym: string;
+  campus_id: string;
+  campus: string;
+  cw_status: 'SCORED' | 'MISSING';
+  cw_points: number | null;
+  correct_time_ms: number | null;
+  best_stage: string | null;
+  stage_points: number | null;
+}
+
+export interface ArenaCampusCupRepresentatives {
+  campus_id: string;
+  campus_name: string;
+  players: ArenaCampusCupRepresentative[];
+}
+
+export interface ArenaCampusCupAward {
+  public_ranking_allowed: boolean;
+  public_amount_allowed: boolean;
+  target_value_by_campus_fcfa: Record<string, number> | null;
+  action: 'WAIT_FOR_REVIEW' | 'WAIT_FOR_AWARD_CONFIRMATION' | 'EQUAL_VALUE' | 'ARRANGE_EQUIVALENT_LOTS_WITH_PARTNER';
 }
 
 export interface ArenaCampusCup {
@@ -293,7 +322,9 @@ export interface ArenaCampusCup {
   top: string[];
   co_champions: string[];
   individual_champion: string | null;
+  award: ArenaCampusCupAward | null;
   standings: ArenaCampusCupStanding[];
+  representatives: ArenaCampusCupRepresentatives[];
 }
 
 /** QZ-276 — plan / session mort subite digitale. */
