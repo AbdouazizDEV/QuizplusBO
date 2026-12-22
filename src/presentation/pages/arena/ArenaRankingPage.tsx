@@ -16,6 +16,7 @@ import { Textarea } from '@presentation/components/ui/Textarea';
 import { toastApiError } from '@shared/lib/api-error-toast';
 import { ABSENT, formatDuration, formatNumber } from '@shared/lib/format';
 import { formatProfileLabel } from '@shared/lib/profile-label';
+import { ArenaCampusCupCard } from './ArenaCampusCupCard';
 import { ArenaGrandFinalistsCard } from './ArenaGrandFinalistsCard';
 import { ArenaTabs } from './ArenaTabs';
 
@@ -239,6 +240,7 @@ export default function ArenaRankingPage() {
         </Card>
 
         <ArenaGrandFinalistsCard actorId={actorId} />
+        <ArenaCampusCupCard actorId={actorId} />
 
         <Card className="lg:col-span-2">
           <CardHeader

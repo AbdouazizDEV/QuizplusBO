@@ -268,6 +268,34 @@ export interface ArenaGrandFinalists {
   control: ArenaGrandFinalistRow[];
 }
 
+/** QZ-137 — Campus Cup (formule 70/30 validée + co-champions). */
+export interface ArenaCampusCupStanding {
+  campus_id: string;
+  campus_name: string;
+  rank: number;
+  sum_cw: number;
+  correct_time_ms: number;
+  progress: number;
+  display_2dp: string;
+  key_3800: number;
+}
+
+export interface ArenaCampusCup {
+  edition_key: string;
+  period_id: string | null;
+  formula_version: string;
+  formula_label: string;
+  state: 'CALCULATED' | 'SUSPENDED' | 'INVALID_INPUT';
+  reason: string | null;
+  publishable: boolean;
+  published: boolean;
+  published_at: string | null;
+  top: string[];
+  co_champions: string[];
+  individual_champion: string | null;
+  standings: ArenaCampusCupStanding[];
+}
+
 /** QZ-276 — plan / session mort subite digitale. */
 export interface ArenaSuddenDeathPlan {
   period_id: string;

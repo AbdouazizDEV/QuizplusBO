@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   ArenaBankQuestionsPage,
   ArenaCampusBoard,
+  ArenaCampusCup,
   ArenaCompetitionEventsPage,
   ArenaCoverage,
   ArenaEdition,
@@ -31,6 +32,7 @@ export const arenaKeys = {
   ranking: (periodId: string) => ['arena', 'ranking', periodId] as const,
   suddenDeath: (periodId: string) => ['arena', 'sudden-death', periodId] as const,
   grandFinalists: ['arena', 'grand-finalists'] as const,
+  campusCup: ['arena', 'campus-cup'] as const,
   resilience: ['arena', 'resilience'] as const,
   competitionEvents: (filters: Record<string, string | number | undefined>) =>
     ['arena', 'competition-events', filters] as const,
@@ -148,6 +150,15 @@ export function useArenaGrandFinalists() {
     queryKey: [...arenaKeys.grandFinalists, editionKey],
     queryFn: () =>
       apiClient.get<ArenaGrandFinalists>(Endpoints.arena.grandFinalists, editionKey ? { edition_key: editionKey } : undefined),
+  });
+}
+
+export function useArenaCampusCup() {
+  const editionKey = useArenaEditionKey();
+  return useQuery({
+    queryKey: [...arenaKeys.campusCup, editionKey],
+    queryFn: () =>
+      apiClient.get<ArenaCampusCup>(Endpoints.arena.campusCup, editionKey ? { edition_key: editionKey } : undefined),
   });
 }
 

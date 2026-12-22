@@ -107,6 +107,8 @@ export const Endpoints = {
     grandFinalists: '/arena/grand-finalists',
     grandFinalistsOrder: '/arena/grand-finalists/order',
     grandFinalistsPublish: '/arena/grand-finalists/publish',
+    campusCup: '/arena/campus-cup',
+    campusCupPublish: '/arena/campus-cup/publish',
     suddenDeath: (periodId: string) => `/arena/periods/${periodId}/ranking/sudden-death`,
     suddenDeathReserve: (periodId: string) => `/arena/periods/${periodId}/ranking/sudden-death/reserve`,
     suddenDeathStart: (periodId: string) => `/arena/periods/${periodId}/ranking/sudden-death/start`,
